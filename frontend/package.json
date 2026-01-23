@@ -66,13 +66,6 @@
   },
   "private": true,
   "overrides": {
-    "react-native-safe-area-context": "5.4.0",
-    "react-native-calendars": {
-      "react-native-safe-area-context": "5.4.0"
-    }
-  },
-  "resolutions": {
-    "react-native-safe-area-context": "5.4.0",
-    "**/react-native-safe-area-context": "5.4.0"
+    "react-native-safe-area-context": "5.4.0"
   }
 }
