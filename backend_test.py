@@ -22,7 +22,7 @@ from datetime import datetime, timedelta
 import uuid
 
 # Configuration
-BACKEND_URL = "https://sepalis-app-1.preview.emergentagent.com/api"
+BACKEND_URL = "https://mobile-launch-4.preview.emergentagent.com/api"
 TIMEOUT = 30  # Increased timeout for admin routes
 
 class SepalisBackendTester:
