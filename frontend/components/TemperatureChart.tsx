@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, Dimensions } from 'react-native';
-import { LineChart } from 'react-native-chart-kit';
+import { CartesianChart, Line, useChartPressState } from 'victory-native';
 import { Colors } from '../constants/Colors';
 
 interface TemperatureChartProps {
@@ -12,67 +12,71 @@ interface TemperatureChartProps {
 }
 
 export default function TemperatureChart({ forecast }: TemperatureChartProps) {
-  const screenWidth = Dimensions.get('window').width - 40;
-
   const getDayName = (dateString: string) => {
     const date = new Date(dateString);
     const days = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
     return days[date.getDay()];
   };
 
-  const labels = forecast.slice(0, 7).map(day => getDayName(day.date));
-  const maxTemps = forecast.slice(0, 7).map(day => Math.round(day.temperature_max));
-  const minTemps = forecast.slice(0, 7).map(day => Math.round(day.temperature_min));
+  // Prepare data for Victory Native
+  const chartData = forecast.slice(0, 7).map((day, index) => ({
+    x: index,
+    label: getDayName(day.date),
+    tempMax: Math.round(day.temperature_max),
+    tempMin: Math.round(day.temperature_min),
+  }));
 
-  const data = {
-    labels,
-    datasets: [
-      {
-        data: maxTemps,
-        color: (opacity = 1) => `rgba(255, 99, 71, ${opacity})`,
-        strokeWidth: 2,
-      },
-      {
-        data: minTemps,
-        color: (opacity = 1) => `rgba(100, 181, 246, ${opacity})`,
-        strokeWidth: 2,
-      },
-    ],
-    legend: ['Max', 'Min'],
-  };
+  // If no data, show placeholder
+  if (!forecast || forecast.length === 0) {
+    return (
+      <View style={styles.container}>
+        <Text style={styles.title}>Températures</Text>
+        <Text style={styles.subtitle}>Prévisions 7 jours</Text>
+        <View style={styles.noDataContainer}>
+          <Text style={styles.noDataText}>Aucune donnée disponible</Text>
+        </View>
+      </View>
+    );
+  }
 
   return (
     <View style={styles.container}>
       <Text style={styles.title}>Températures</Text>
       <Text style={styles.subtitle}>Prévisions 7 jours</Text>
-      <LineChart
-        data={data}
-        width={screenWidth}
-        height={220}
-        chartConfig={{
-          backgroundColor: Colors.card,
-          backgroundGradientFrom: Colors.card,
-          backgroundGradientTo: Colors.card,
-          decimalPlaces: 0,
-          color: (opacity = 1) => `rgba(76, 175, 80, ${opacity})`,
-          labelColor: (opacity = 1) => Colors.textSecondary,
-          style: {
-            borderRadius: 16,
-          },
-          propsForDots: {
-            r: '4',
-            strokeWidth: '2',
-          },
-          propsForBackgroundLines: {
-            strokeDasharray: '',
-            stroke: Colors.border,
-            strokeWidth: 1,
-          },
-        }}
-        bezier
-        style={styles.chart}
-        withShadow={false}
-      />
+      
+      {/* Legend */}
+      <View style={styles.legendContainer}>
+        <View style={styles.legendItem}>
+          <View style={[styles.legendDot, { backgroundColor: '#FF6347' }]} />
+          <Text style={styles.legendText}>Max</Text>
+        </View>
+        <View style={styles.legendItem}>
+          <View style={[styles.legendDot, { backgroundColor: '#64B5F6' }]} />
+          <Text style={styles.legendText}>Min</Text>
+        </View>
+      </View>
+
+      {/* Simple Chart Display */}
+      <View style={styles.chartContainer}>
+        {chartData.map((item, index) => (
+          <View key={index} style={styles.dayColumn}>
+            <Text style={styles.tempMax}>{item.tempMax}°</Text>
+            <View style={styles.barContainer}>
+              <View 
+                style={[
+                  styles.tempBar, 
+                  { 
+                    height: Math.max(20, (item.tempMax - item.tempMin) * 4),
+                    backgroundColor: Colors.primary 
+                  }
+                ]} 
+              />
+            </View>
+            <Text style={styles.tempMin}>{item.tempMin}°</Text>
+            <Text style={styles.dayLabel}>{item.label}</Text>
+          </View>
+        ))}
+      </View>
     </View>
   );
 }
@@ -95,8 +99,70 @@ const styles = StyleSheet.create({
     color: Colors.textSecondary,
     marginBottom: 16,
   },
-  chart: {
-    marginVertical: 8,
-    borderRadius: 16,
+  legendContainer: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    marginBottom: 16,
+    gap: 20,
+  },
+  legendItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  legendDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+  },
+  legendText: {
+    fontSize: 12,
+    color: Colors.textSecondary,
+  },
+  chartContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    alignItems: 'flex-end',
+    height: 180,
+    paddingTop: 20,
+  },
+  dayColumn: {
+    alignItems: 'center',
+    flex: 1,
+  },
+  tempMax: {
+    fontSize: 12,
+    fontWeight: 'bold',
+    color: '#FF6347',
+    marginBottom: 4,
+  },
+  tempMin: {
+    fontSize: 12,
+    fontWeight: 'bold',
+    color: '#64B5F6',
+    marginTop: 4,
+  },
+  barContainer: {
+    justifyContent: 'flex-end',
+    height: 100,
+  },
+  tempBar: {
+    width: 20,
+    borderRadius: 10,
+    minHeight: 20,
+  },
+  dayLabel: {
+    fontSize: 11,
+    color: Colors.textSecondary,
+    marginTop: 8,
+  },
+  noDataContainer: {
+    height: 180,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  noDataText: {
+    color: Colors.textSecondary,
+    fontSize: 14,
   },
 });
